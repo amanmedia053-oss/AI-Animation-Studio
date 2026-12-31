@@ -65,12 +65,12 @@ def build(out):
     coral1=mat("Coral - warm pink",(.95,.18,.22))
     coral2=mat("Coral - turquoise",(.04,.62,.58))
     coral3=mat("Coral - golden",(.98,.48,.08))
-    orange=mat("Hero fish - sunset orange",(1.0,.22,.035),rough=.28)
-    gold=mat("Fish fin gold",(1.0,.57,.08),rough=.32)
-    cream=mat("Fish belly",(1.0,.78,.48))
-    white=mat("Eye porcelain",(1,.96,.84),rough=.2)
-    black=mat("Eye pupil",(.006,.012,.025),rough=.12)
-    stripe=mat("Fish markings",(.13,.22,.32))
+    orange=mat("Natural fish scales - silver blue",(.22,.38,.43),metallic=.22,rough=.28)
+    gold=mat("Natural fin membrane",(.30,.46,.47),metallic=.12,rough=.34)
+    cream=mat("Pale underside",(.62,.68,.62),rough=.38)
+    white=mat("Natural eye",(.78,.82,.75),rough=.2)
+    black=mat("Dark pupil",(.008,.014,.018),rough=.12)
+    stripe=mat("Subtle gill and fin markings",(.075,.14,.16))
     aqua=mat("Bubbles",(.24,.82,.95),metallic=.25,rough=.12)
     green=mat("Sea plants",(.025,.32,.20))
     # Seafloor and backdrop
@@ -102,25 +102,43 @@ def build(out):
     rock=mat("Sea stones",(.12,.23,.29))
     for i,(x,y,s) in enumerate([(-9,.8,.55),(-5,.5,.35),(2,.8,.45),(7,.7,.5)]):
         uv("Smooth ocean stone",(x,y,-1.85),(s,s*.75,s*.45),rock)
-    # Hero fish assembled under an animated root
-    root=bpy.data.objects.new("Animated hero fish root",None);bpy.context.collection.objects.link(root)
-    body=uv("Fish body",(0,0,0),(1.28,.62,.72),orange)
+    # Realistic fish silhouette and articulated fins under one animated root
+    root=bpy.data.objects.new("Animated realistic fish root",None);bpy.context.collection.objects.link(root)
+    body=uv("Tapered fish body",(0,0,0),(1.38,.48,.59),orange,64,40)
+    # Narrow the rear half of the body to create a natural fish profile.
+    for v in body.data.vertices:
+        x=v.co.x
+        taper=1.0-0.34*max(0.0,(x-0.05)/1.0)
+        v.co.y*=taper
+        v.co.z*=taper
+    body.data.update()
     parent_to(body,root)
-    belly=uv("Cream belly",(.12,-.025,-.37),(1.0,.55,.34),cream);parent_to(belly,root)
-    # tail fin as two rounded lobes
-    tail1=uv("Upper tail lobe",(1.35,0,.43),(.62,.16,.48),gold);tail1.rotation_euler[1]=-.5;parent_to(tail1,root)
-    tail2=uv("Lower tail lobe",(1.35,0,-.43),(.62,.16,.48),gold);tail2.rotation_euler[1]=.5;parent_to(tail2,root)
-    dorsal=uv("Dorsal fin",(.05,0,.67),(.72,.12,.28),gold);dorsal.rotation_euler[1]=-.12;parent_to(dorsal,root)
-    pectoral=uv("Side fin",(.25,-.48,-.05),(.48,.09,.28),gold);pectoral.rotation_euler[1]=.3;parent_to(pectoral,root)
-    # stripes on visible side
-    for i,x in enumerate([-.45,.0,.45]):
-        mark=uv("Curved fish marking",(x,-.585,.08),(.075,.045,.48),stripe)
-        mark.rotation_euler[1]=-.18;parent_to(mark,root)
-    eye=uv("Large expressive eye",(-.78,-.52,.25),(.25,.16,.27),white);parent_to(eye,root)
-    pupil=uv("Eye pupil",(-.86,-.66,.25),(.105,.07,.13),black);parent_to(pupil,root)
-    glint=uv("Eye catchlight",(-.9,-.72,.32),(.045,.025,.05),white);parent_to(glint,root)
-    # smiling mouth curve on front
-    mouth=curve_obj("Friendly smile",[(-1.02,-.48,-.12),(-.91,-.57,-.2),(-.76,-.55,-.21)],.025,stripe);parent_to(mouth,root)
+    belly=uv("Pale underside",(.05,-.015,-.34),(.98,.405,.235),cream,48,28);parent_to(belly,root)
+
+    def fin_mesh(name, coords, y, material):
+        verts=[(x,y,z) for x,z in coords]
+        mesh=bpy.data.meshes.new(name+" mesh");mesh.from_pydata(verts,[],[tuple(range(len(verts)))])
+        mesh.materials.append(material);mesh.update()
+        obj=bpy.data.objects.new(name,mesh);bpy.context.collection.objects.link(obj)
+        solid=obj.modifiers.new("Thin fin membrane","SOLIDIFY");solid.thickness=.025
+        sub=obj.modifiers.new("Smooth fin edge","SUBSURF");sub.levels=2
+        parent_to(obj,root)
+        return obj
+
+    tail1=fin_mesh("Forked caudal tail fin",[(1.03,0),(1.48,.18),(2.12,.72),(1.91,.10),(2.12,-.70),(1.48,-.18)],0,gold)
+    dorsal=fin_mesh("Dorsal fin",[(.48,.42),(.78,.55),(.54,.91),(.22,.72),(-.05,.56)],0,gold)
+    anal=fin_mesh("Anal fin",[(.52,-.42),(.88,-.48),(1.12,-.78),(.68,-.67)],0,gold)
+    pectoral=fin_mesh("Near pectoral fin",[(.05,-.12),(.48,-.18),(.88,-.60),(.42,-.48)],-.43,gold)
+    far_pectoral=fin_mesh("Far pectoral fin",[(.05,-.12),(.48,-.18),(.88,-.60),(.42,-.48)],.40,gold)
+    # Fine fin rays give the fins a natural structure.
+    for x in [1.53,1.65,1.77,1.89]:
+        curve_obj("Tail fin ray",[(1.25, -.018,0),(x,-.018,(x-1.25)*.42)],.009,stripe)
+        curve_obj("Tail fin ray",[(1.25, .018,0),(x,.018,-(x-1.25)*.40)],.009,stripe)
+    # Gill plate and a restrained natural eye; no cartoon smile or oversized features.
+    gill=curve_obj("Gill cover",[( -.40,-.39,.34),(-.27,-.465,.02),(-.38,-.40,-.27)],.018,stripe);parent_to(gill,root)
+    eye=uv("Fish eye",(-.91,-.405,.20),(.105,.075,.115),white,32,20);parent_to(eye,root)
+    pupil=uv("Fish pupil",(-.95,-.47,.20),(.052,.035,.067),black,24,16);parent_to(pupil,root)
+    glint=uv("Small eye reflection",(-.97,-.495,.235),(.018,.012,.022),white,16,12);parent_to(glint,root)
     # animated schooling of small fish in background
     smallmat=mat("Little fish teal",(.05,.65,.78))
     for i in range(4):
