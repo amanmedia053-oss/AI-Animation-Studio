@@ -45,10 +45,9 @@ def animate_location(obj, frames):
     for frame, location in frames:
         obj.location = location
         obj.keyframe_insert(data_path="location", frame=frame)
-    if obj.animation_data and obj.animation_data.action:
-        for curve in obj.animation_data.action.fcurves:
-            for key in curve.keyframe_points:
-                key.interpolation = "BEZIER"
+    # Blender 5 uses layered Actions and no longer exposes Action.fcurves.
+    # Blender's default keyframe interpolation is Bezier, so no legacy
+    # Action.fcurves access is needed here.
 
 
 def build_scene(output_dir):
