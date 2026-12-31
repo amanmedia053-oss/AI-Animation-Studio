@@ -144,7 +144,7 @@ def build_scene(output_dir):
     scene.render.resolution_x = 960
     scene.render.resolution_y = 540
     scene.render.resolution_percentage = 100
-    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    scene.render.engine = "BLENDER_EEVEE"
     scene.world.color = (0.08, 0.08, 0.08)
     scene.view_settings.view_transform = "Standard"
     scene.render.image_settings.file_format = "FFMPEG"
