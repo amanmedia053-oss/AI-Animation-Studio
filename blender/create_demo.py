@@ -169,7 +169,7 @@ def build(out):
         root.rotation_euler=(0,math.sin(phase)*.045,math.sin(phase)*.018)
         root.keyframe_insert(data_path="rotation_euler",frame=fr)
         root.location.z=.16 + math.sin(phase*2)*.11
-        root.keyframe_insert(data_path="location",frame=fr)
+        root.keyframe_insert(data_path="location",index=2,frame=fr)
     # Camera and cinematic framing
     bpy.ops.object.camera_add(location=(0,-17,4.0));cam=bpy.context.object
     cam.name="Cinematic tracking camera";look(cam,(0,0,-.1));cam.data.lens=48
