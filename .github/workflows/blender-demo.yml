@@ -36,13 +36,17 @@ jobs:
           ffmpeg -y -framerate 24 -i output/frame_%04d.png -c:v libx264 -pix_fmt yuv420p output/preview.mp4
           test -s output/preview.mp4
           ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1 output/preview.mp4
+          ffmpeg -y -framerate 12 -i output/frame_%04d.png -vf "scale=480:-1:flags=lanczos" -loop 0 output/preview.gif
+          test -s output/preview.gif
 
-      - name: Upload Blender project and MP4
+      - name: Upload rendered images, GIF, Blender project and MP4
         uses: actions/upload-artifact@v4
         with:
           name: animation-preview
           path: |
             output/first_scene.blend
             output/preview.mp4
+            output/preview.gif
+            output/frame_*.png
           if-no-files-found: error
           retention-days: 7
