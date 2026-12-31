@@ -147,11 +147,11 @@ def build_scene(output_dir):
     scene.render.engine = "BLENDER_EEVEE"
     scene.world.color = (0.08, 0.08, 0.08)
     scene.view_settings.view_transform = "Standard"
-    scene.render.image_settings.file_format = "FFMPEG"
-    scene.render.ffmpeg.format = "MPEG4"
-    scene.render.ffmpeg.codec = "H264"
-    scene.render.filepath = os.path.abspath(os.path.join(output_dir, "preview.mp4"))
+    # Render numbered PNG frames; FFmpeg assembles them into MP4 in the workflow.
+    # This avoids Blender-version-specific movie-format enum differences.
+    scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGB"
+    scene.render.filepath = os.path.abspath(os.path.join(output_dir, "frame_"))
 
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(output_dir, "first_scene.blend")))
     bpy.ops.render.render(animation=True)
