@@ -141,14 +141,19 @@ def build_scene(output_dir):
     scene.frame_start = 1
     scene.frame_end = 72
     scene.render.fps = 24
-    scene.render.resolution_x = 960
-    scene.render.resolution_y = 540
+    scene.render.resolution_x = 640
+    scene.render.resolution_y = 360
     scene.render.resolution_percentage = 100
-    scene.render.engine = "BLENDER_EEVEE"
-    scene.world.color = (0.08, 0.08, 0.08)
-    scene.view_settings.view_transform = "Standard"
-    # Render numbered PNG frames; FFmpeg assembles them into MP4 in the workflow.
-    # This avoids Blender-version-specific movie-format enum differences.
+    # Workbench is reliable in headless GitHub-hosted CPU runners and avoids EGL/GPU setup.
+    scene.render.engine = "BLENDER_WORKBENCH"
+    scene.display.shading.light = "STUDIO"
+    scene.display.shading.studio_light = "paint.sl"
+    scene.display.shading.color_type = "MATERIAL"
+    scene.display.shading.show_cavity = True
+    scene.display.shading.cavity_type = "WORLD"
+    scene.display.shading.curvature_ridge_factor = 1.2
+    scene.display.shading.curvature_valley_factor = 1.0
+    # Render numbered PNG frames; FFmpeg assembles MP4/GIF in GitHub Actions.
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGB"
     scene.render.filepath = os.path.abspath(os.path.join(output_dir, "frame_"))
