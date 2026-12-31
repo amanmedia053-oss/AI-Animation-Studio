@@ -1,4 +1,4 @@
-name: Render procedural Blender animation
+name: Render cinematic Blender animation
 
 on:
   workflow_dispatch:
@@ -17,32 +17,27 @@ concurrency:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Install Blender, graphics libraries and FFmpeg
+      - name: Install Blender and FFmpeg
         run: |
           set -euxo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            blender ffmpeg xvfb \
-            libegl1 libegl-mesa0 libgl1 libglx-mesa0 libopengl0
+          sudo apt-get install -y --no-install-recommends blender ffmpeg xvfb libegl1 libegl-mesa0 libgl1 libglx-mesa0 libopengl0
           blender --version
           ffmpeg -version | head -n 2
-          ldconfig -p | grep -E 'libEGL.so.1|libGL.so.1'
 
-      - name: Validate Blender headless startup
+      - name: Verify Blender startup
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
           MESA_LOADER_DRIVER_OVERRIDE: llvmpipe
           EGL_PLATFORM: surfaceless
-        run: |
-          set -euxo pipefail
-          xvfb-run -a blender --background --factory-startup --python-expr "import bpy; print('BLENDER_STARTUP_OK', bpy.app.version_string)"
+        run: xvfb-run -a blender --background --factory-startup --python-expr "import bpy; print('BLENDER_OK', bpy.app.version_string)"
 
-      - name: Render procedural 10-second 3D animation
+      - name: Render cinematic 10-second animation
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
           MESA_LOADER_DRIVER_OVERRIDE: llvmpipe
@@ -50,35 +45,18 @@ jobs:
         run: |
           set -euxo pipefail
           mkdir -p output
-          xvfb-run -a blender --background --factory-startup --threads 2 \
-            --python blender/create_demo.py -- --output-dir output
-          test -s output/first_scene.blend
+          xvfb-run -a blender --background --factory-startup --threads 2 --python blender/create_demo.py -- --output-dir output
           test -s output/frame_0001.png
           test -s output/frame_0240.png
+          ffmpeg -hide_banner -y -framerate 24 -start_number 1 -i output/frame_%04d.png -frames:v 240 -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -movflags +faststart output/animation.mp4
+          test -s output/animation.mp4
+          duration="$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 output/animation.mp4)"
+          python -c 'import sys; d=float(sys.argv[1]); assert 9.8 <= d <= 10.2, f"Expected about 10 seconds, got {d:.3f}s"; print(f"MP4 duration verified: {d:.2f}s")' "$duration"
 
-          ffmpeg -hide_banner -y -framerate 24 -start_number 1 \
-            -i output/frame_%04d.png -frames:v 240 \
-            -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p \
-            -movflags +faststart output/preview.mp4
-          test -s output/preview.mp4
-
-          duration="$(ffprobe -v error -show_entries format=duration \
-            -of default=noprint_wrappers=1:nokey=1 output/preview.mp4)"
-          python -c 'import sys; d=float(sys.argv[1]); assert 9.8 <= d <= 10.2, f"Expected about 10 seconds, got {d:.3f}s"; print(f"Video duration verified: {d:.2f}s")' "$duration"
-
-          ffmpeg -hide_banner -y -framerate 12 -start_number 1 \
-            -i output/frame_%04d.png -vf "scale=480:-1:flags=lanczos" \
-            -loop 0 output/preview.gif
-          test -s output/preview.gif
-
-      - name: Upload rendered frames, GIF, Blender project and MP4
+      - name: Upload MP4 video only
         uses: actions/upload-artifact@v4
         with:
-          name: animation-preview
-          path: |
-            output/first_scene.blend
-            output/preview.mp4
-            output/preview.gif
-            output/frame_*.png
+          name: animation-mp4
+          path: output/animation.mp4
           if-no-files-found: error
           retention-days: 7
