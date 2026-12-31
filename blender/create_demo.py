@@ -132,8 +132,8 @@ def build(out):
     far_pectoral=fin_mesh("Far pectoral fin",[(.05,-.12),(.48,-.18),(.88,-.60),(.42,-.48)],.40,gold)
     # Fine fin rays give the fins a natural structure.
     for x in [1.53,1.65,1.77,1.89]:
-        curve_obj("Tail fin ray",[(1.25, -.018,0),(x,-.018,(x-1.25)*.42)],.009,stripe)
-        curve_obj("Tail fin ray",[(1.25, .018,0),(x,.018,-(x-1.25)*.40)],.009,stripe)
+        parent_to(curve_obj("Tail fin ray",[(1.25, -.018,0),(x,-.018,(x-1.25)*.42)],.009,stripe),root)
+        parent_to(curve_obj("Tail fin ray",[(1.25, .018,0),(x,.018,-(x-1.25)*.40)],.009,stripe),root)
     # Gill plate and a restrained natural eye; no cartoon smile or oversized features.
     gill=curve_obj("Gill cover",[( -.40,-.39,.34),(-.27,-.465,.02),(-.38,-.40,-.27)],.018,stripe);parent_to(gill,root)
     eye=uv("Fish eye",(-.91,-.405,.20),(.105,.075,.115),white,32,20);parent_to(eye,root)
@@ -171,15 +171,15 @@ def build(out):
     for fr in range(1,241,6):
         phase = (fr-1) * (2.0*math.pi/24.0)
         wag = math.sin(phase) * 0.42
-        tail1.rotation_euler=(0,-.5,wag)
+        tail1.rotation_euler=(0,0,wag)
         tail1.keyframe_insert(data_path="rotation_euler",frame=fr)
-        tail2.rotation_euler=(0,.5,wag)
-        tail2.keyframe_insert(data_path="rotation_euler",frame=fr)
 
-        # Pectoral fin paddles to propel the fish.
-        flap = math.sin(phase + math.pi/2) * 0.22
-        pectoral.rotation_euler=(flap,.3,0)
+        # Paired pectoral fins paddle to propel the fish.
+        flap = math.sin(phase + math.pi/2) * 0.18
+        pectoral.rotation_euler=(flap,0,0)
         pectoral.keyframe_insert(data_path="rotation_euler",frame=fr)
+        far_pectoral.rotation_euler=(-flap,0,0)
+        far_pectoral.keyframe_insert(data_path="rotation_euler",frame=fr)
 
     # Tiny body undulation makes the swimming feel alive rather than sliding.
     for fr in range(1,241,12):
