@@ -173,11 +173,8 @@ def build(out):
     scene.camera.data.lens=48
     # Motion blur for a smoother cinematic feel
     if hasattr(scene,"render") and hasattr(scene.render,"use_motion_blur"):scene.render.use_motion_blur=True
-    # Smooth interpolation on all animated channels
-    for ob in scene.objects:
-        if ob.animation_data and ob.animation_data.action:
-            for fc in ob.animation_data.action.fcurves:
-                for kp in fc.keyframe_points:kp.interpolation="BEZIER"
+    # Blender 5.x changed the Action API; keyframe_insert already uses
+    # Bezier interpolation by default, so avoid accessing Action.fcurves.
     scene.frame_set(1)
     bpy.ops.render.render(animation=True)
 
