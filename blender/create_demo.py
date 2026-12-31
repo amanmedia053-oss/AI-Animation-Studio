@@ -129,17 +129,17 @@ def build_scene(output_dir):
     # Animate fish swimming along the river and gently bobbing.
     animate_location(body, [
         (1, (-5.0, -0.1, 0.0)),
-        (36, (-1.5, 0.15, 0.25)),
-        (72, (2.5, -0.1, 0.0)),
+        (120, (-1.5, 0.15, 0.25)),
+        (240, (2.5, -0.1, 0.0)),
     ])
     animate_location(camera, [
         (1, (7, -11, 7)),
-        (72, (5.5, -10, 6.5)),
+        (240, (5.5, -10, 6.5)),
     ])
 
     scene = bpy.context.scene
     scene.frame_start = 1
-    scene.frame_end = 72
+    scene.frame_end = 240
     scene.render.fps = 24
     scene.render.resolution_x = 640
     scene.render.resolution_y = 360
