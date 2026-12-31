@@ -32,6 +32,8 @@ jobs:
           mkdir -p output
           blender --background --python blender/create_demo.py -- --output-dir output
           test -s output/first_scene.blend
+          test -s output/frame_0001.png
+          ffmpeg -y -framerate 24 -i output/frame_%04d.png -c:v libx264 -pix_fmt yuv420p output/preview.mp4
           test -s output/preview.mp4
           ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1 output/preview.mp4
 
