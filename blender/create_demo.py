@@ -137,9 +137,39 @@ def build(out):
         b=uv("Floating bubble %02d"%i,(x,y,z),(.07+(i%3)*.025,)*3,aqua,20,12)
         for fr,dz in [(1,0),(120,1.4),(240,2.8)]:
             key(b,fr,(x,y,z+dz))
-    # Main fish travels across frame with a gentle bob and turn
-    for fr,loc,rot in [(1,(-5.2,-.1,.1),(0,0,0)),(60,(-2.3,-.2,.28),(0,0,.04)),(120,(.2,-.15,.1),(0,0,0)),(180,(2.8,-.1,.3),(0,0,-.04)),(240,(5.0,-.1,.1),(0,0,0))]:
+    # Natural swimming cycle: the fish faces left and swims forward.
+    # Its tail beats continuously while the body gently rolls and bobs.
+    for fr,loc,rot in [
+        (1,(5.0,-.1,.05),(0,0,0)),
+        (48,(3.1,-.1,.28),(0,.055,.025)),
+        (96,(1.0,-.1,.10),(0,-.045,-.02)),
+        (144,(-1.2,-.1,.26),(0,.05,.02)),
+        (192,(-3.2,-.1,.08),(0,-.05,-.02)),
+        (240,(-5.0,-.1,.18),(0,0,0))
+    ]:
         key(root,fr,loc,rot)
+
+    # Tail beats from side to side, with a slight alternating sweep.
+    for fr in range(1,241,6):
+        phase = (fr-1) * (2.0*math.pi/24.0)
+        wag = math.sin(phase) * 0.42
+        tail1.rotation_euler=(0,-.5,wag)
+        tail1.keyframe_insert(data_path="rotation_euler",frame=fr)
+        tail2.rotation_euler=(0,.5,wag)
+        tail2.keyframe_insert(data_path="rotation_euler",frame=fr)
+
+        # Pectoral fin paddles to propel the fish.
+        flap = math.sin(phase + math.pi/2) * 0.22
+        pectoral.rotation_euler=(flap,.3,0)
+        pectoral.keyframe_insert(data_path="rotation_euler",frame=fr)
+
+    # Tiny body undulation makes the swimming feel alive rather than sliding.
+    for fr in range(1,241,12):
+        phase = (fr-1) * (2.0*math.pi/48.0)
+        root.rotation_euler=(0,math.sin(phase)*.045,math.sin(phase)*.018)
+        root.keyframe_insert(data_path="rotation_euler",frame=fr)
+        root.location.z=.16 + math.sin(phase*2)*.11
+        root.keyframe_insert(data_path="location",frame=fr)
     # Camera and cinematic framing
     bpy.ops.object.camera_add(location=(0,-17,4.0));cam=bpy.context.object
     cam.name="Cinematic tracking camera";look(cam,(0,0,-.1));cam.data.lens=48
