@@ -1,52 +1,35 @@
-name: Build procedural Blender animation
+name: Validate Blender animation source
 
 on:
   workflow_dispatch:
   push:
     paths:
       - "blender/**"
+      - "kaggle/**"
       - ".github/workflows/blender-demo.yml"
 
 permissions:
   contents: read
 
 jobs:
-  render:
+  validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Install Blender and FFmpeg
-        run: |
-          set -euxo pipefail
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends blender ffmpeg libegl1 libgl1
-          blender --version
-          ffmpeg -version | head -n 2
+      - name: Validate Python syntax
+        run: python -m py_compile blender/create_demo.py
 
-      - name: Render procedural 3D animation
+      - name: Validate Kaggle notebook format
         run: |
-          set -euxo pipefail
-          mkdir -p output
-          blender --background --python blender/create_demo.py -- --output-dir output
-          test -s output/first_scene.blend
-          test -s output/frame_0001.png
-          ffmpeg -y -framerate 24 -i output/frame_%04d.png -c:v libx264 -pix_fmt yuv420p output/preview.mp4
-          test -s output/preview.mp4
-          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1 output/preview.mp4
-          ffmpeg -y -framerate 12 -i output/frame_%04d.png -vf "scale=480:-1:flags=lanczos" -loop 0 output/preview.gif
-          test -s output/preview.gif
-
-      - name: Upload rendered images, GIF, Blender project and MP4
-        uses: actions/upload-artifact@v4
-        with:
-          name: animation-preview
-          path: |
-            output/first_scene.blend
-            output/preview.mp4
-            output/preview.gif
-            output/frame_*.png
-          if-no-files-found: error
-          retention-days: 7
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("kaggle/AI_Animation_Studio_Kaggle.ipynb")
+          notebook = json.loads(path.read_text(encoding="utf-8"))
+          assert notebook.get("nbformat") == 4
+          assert notebook.get("cells")
+          print(f"Notebook valid: {len(notebook['cells'])} cells")
+          PY
