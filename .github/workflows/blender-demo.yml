@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euxo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg sox rubberband-cli xvfb libegl1 libegl-mesa0 libgl1 libglx-mesa0 libopengl0 libx11-6 libxi6 libxrender1 libxxf86vm1 libxfixes3 libxkbcommon0
+          sudo apt-get install -y --no-install-recommends ffmpeg sox rubberband-cli fonts-noto-core fonts-noto-extra xvfb libegl1 libegl-mesa0 libgl1 libglx-mesa0 libopengl0 libx11-6 libxi6 libxrender1 libxxf86vm1 libxfixes3 libxkbcommon0
           BLENDER_VERSION="5.3.0"
           BLENDER_ARCHIVE="blender-${BLENDER_VERSION}-linux-x64.tar.xz"
           curl -fL --retry 3 --retry-delay 2 "https://download.blender.org/release/Blender5.3/${BLENDER_ARCHIVE}" -o "/tmp/${BLENDER_ARCHIVE}"
@@ -75,7 +75,7 @@ jobs:
           EGL_PLATFORM: surfaceless
         run: |
           set -euxo pipefail
-          python -m py_compile tools/run_pipeline.py tools/check_environment.py blender/create_demo.py
+          python -m py_compile tools/run_pipeline.py tools/check_environment.py tools/create_captions.py blender/create_demo.py
           xvfb-run -a python tools/run_pipeline.py --blender-bin blender --output-dir output --story "$ANIMATION_STORY"
 
       - name: Upload final MP4 only
