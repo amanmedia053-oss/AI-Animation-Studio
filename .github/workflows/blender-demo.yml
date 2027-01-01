@@ -1,10 +1,10 @@
-name: Validate AI Animation Studio system (no video render)
+name: AI Animation Studio - System Validation Only
 
 on:
   workflow_dispatch:
     inputs:
       validation:
-        description: "System validation only; this workflow never renders a video."
+        description: "Install and test system components only. Never renders video."
         required: true
         type: choice
         options:
@@ -15,52 +15,55 @@ permissions:
   contents: read
 
 concurrency:
-  group: studio-system-validation-${{ github.ref }}
+  group: studio-validation-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   validate:
+    name: Validate tools, Python modules and planner
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Check out repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Python 3.12
+      - name: Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Install system tools for validation
+      - name: Install Blender and system libraries (no render)
+        shell: bash
         run: |
           set -euxo pipefail
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg sox rubberband-cli fonts-noto-core fonts-noto-extra xvfb libegl1 libegl-mesa0 libgl1 libglx-mesa0 libopengl0 libx11-6 libxi6 libxrender1 libxxf86vm1 libxfixes3 libxkbcommon0
           BLENDER_VERSION="5.3.0"
-          BLENDER_ARCHIVE="blender-${BLENDER_VERSION}-linux-x64.tar.xz"
-          curl -fL --retry 3 --retry-delay 2 "https://download.blender.org/release/Blender5.3/${BLENDER_ARCHIVE}" -o "/tmp/${BLENDER_ARCHIVE}"
-          tar -xJf "/tmp/${BLENDER_ARCHIVE}" -C "$RUNNER_TEMP"
+          ARCHIVE="blender-${BLENDER_VERSION}-linux-x64.tar.xz"
+          curl -fL --retry 3 --retry-delay 2 "https://download.blender.org/release/Blender5.3/${ARCHIVE}" -o "/tmp/${ARCHIVE}"
+          tar -xJf "/tmp/${ARCHIVE}" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/blender-${BLENDER_VERSION}-linux-x64" >> "$GITHUB_PATH"
-          echo "$RUNNER_TEMP/blender-${BLENDER_VERSION}-linux-x64" > "$RUNNER_TEMP/blender-path"
 
       - name: Install Python dependencies
         run: |
-          set -euxo pipefail
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
-      - name: Verify installed toolchain
+      - name: Verify toolchain
         run: python tools/check_environment.py
 
-      - name: Verify Blender startup without rendering
+      - name: Verify Blender startup only
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
           MESA_LOADER_DRIVER_OVERRIDE: llvmpipe
           EGL_PLATFORM: surfaceless
         run: xvfb-run -a blender --background --factory-startup --python-expr "import bpy; print('BLENDER_OK', bpy.app.version_string)"
 
-      - name: Compile all Python modules without rendering
-        run: |
-          set -euxo pipefail
-          python -m py_compile tools/*.py blender/*.py
-          echo "SYSTEM_VALIDATION_OK - no video was rendered"
+      - name: Compile Python sources
+        run: python -m py_compile tools/*.py blender/*.py tests/*.py
+
+      - name: Run planner unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Confirm no-render validation
+        run: echo "VALIDATION_ONLY_SUCCESS - no frames, no MP4, no video artifact"
