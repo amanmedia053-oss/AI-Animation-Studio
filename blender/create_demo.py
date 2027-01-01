@@ -65,9 +65,40 @@ def build(out):
     coral1=mat("Coral - warm pink",(.95,.18,.22))
     coral2=mat("Coral - turquoise",(.04,.62,.58))
     coral3=mat("Coral - golden",(.98,.48,.08))
-    orange=mat("Natural fish scales - silver blue",(.22,.38,.43),metallic=.22,rough=.28)
-    gold=mat("Natural fin membrane",(.30,.46,.47),metallic=.12,rough=.34)
-    cream=mat("Pale underside",(.62,.68,.62),rough=.38)
+    orange=mat("Natural fish scales - silver blue",(.22,.38,.43),metallic=.32,rough=.25)
+    gold=mat("Translucent blue-grey fin membrane",(.24,.40,.43),metallic=.18,rough=.29)
+    cream=mat("Pale iridescent underside",(.62,.68,.62),rough=.32)
+    # Procedural micro-scale shader: no image textures; scales are generated in Blender.
+    fish_bs=orange.node_tree.nodes.get("Principled BSDF")
+    fish_bs.inputs["Coat Weight"].default_value=.32
+    fish_bs.inputs["Coat Roughness"].default_value=.22
+    fish_bs.inputs["Subsurface Weight"].default_value=.055
+    nt=orange.node_tree; tex=nt.nodes.new("ShaderNodeTexVoronoi")
+    tex.inputs["Scale"].default_value=72
+    tex.feature="DISTANCE_TO_EDGE"
+    tex.distance="EUCLIDEAN"
+    noise=nt.nodes.new("ShaderNodeTexNoise");noise.inputs["Scale"].default_value=5.5
+    noise.inputs["Detail"].default_value=3.0;noise.inputs["Roughness"].default_value=.72
+    bump=nt.nodes.new("ShaderNodeBump");bump.inputs["Strength"].default_value=.19;bump.inputs["Distance"].default_value=.018
+    nt.links.new(tex.outputs["Distance"],bump.inputs["Height"])
+    nt.links.new(noise.outputs["Fac"],fish_bs.inputs["Roughness"])
+    nt.links.new(bump.outputs["Normal"],fish_bs.inputs["Normal"])
+    ramp=nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position=.015
+    ramp.color_ramp.elements[0].color=(.035,.095,.12,1)
+    ramp.color_ramp.elements[1].position=.12
+    ramp.color_ramp.elements[1].color=(.42,.59,.61,1)
+    nt.links.new(tex.outputs["Distance"],ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"],fish_bs.inputs["Base Color"])
+    # Fine natural grain and subtle bump on sand and coral.
+    for material,scale,strength,distance in [(sand,7,.22,.045),(coral1,18,.16,.025),(coral2,16,.16,.025),(coral3,14,.14,.02)]:
+        nodes=material.node_tree.nodes; links=material.node_tree.links; bs=nodes.get("Principled BSDF")
+        n=nodes.new("ShaderNodeTexNoise");n.inputs["Scale"].default_value=scale;n.inputs["Detail"].default_value=4
+        b=nodes.new("ShaderNodeBump");b.inputs["Strength"].default_value=strength;b.inputs["Distance"].default_value=distance
+        links.new(n.outputs["Fac"],b.inputs["Height"]);links.new(b.outputs["Normal"],bs.inputs["Normal"])
+    cream_bs=cream.node_tree.nodes.get("Principled BSDF")
+    cream_bs.inputs["Subsurface Weight"].default_value=.12
+    cream_bs.inputs["Coat Weight"].default_value=.18
     white=mat("Natural eye",(.78,.82,.75),rough=.2)
     black=mat("Dark pupil",(.008,.014,.018),rough=.12)
     stripe=mat("Subtle gill and fin markings",(.075,.14,.16))
@@ -131,6 +162,23 @@ def build(out):
     pectoral=fin_mesh("Near pectoral fin",[(.05,-.12),(.48,-.18),(.88,-.60),(.42,-.48)],-.43,gold)
     far_pectoral=fin_mesh("Far pectoral fin",[(.05,-.12),(.48,-.18),(.88,-.60),(.42,-.48)],.40,gold)
     # Fine fin rays give the fins a natural structure.
+    # Dorsal and pectoral rays follow the membrane silhouette.
+    for i in range(7):
+        t=i/6
+        x=.24+t*.34
+        z=.60+t*.25
+        ray=curve_obj("Dorsal fin ray",[(x,-.018,.48),(x+.035,-.022,z),(x+.11,-.02,z+.10)],.008,stripe)
+        parent_to(ray,root)
+    for i in range(5):
+        t=i/4
+        ray=curve_obj("Pectoral fin ray",[(.16,-.445,-.18),(.36+t*.18,-.46,-.26-t*.08),(.78-t*.12,-.455,-.56)],.007,stripe)
+        parent_to(ray,root)
+    # A subtle lateral line and paired gill details add believable anatomy.
+    lateral=curve_obj("Lateral line",[( -.68,-.425,-.015),(-.25,-.465,-.04),(.25,-.445,-.035),(.78,-.34,-.025)],.009,stripe)
+    parent_to(lateral,root)
+    for x in [-.30,-.24,-.18]:
+        mark=curve_obj("Gill fine striation",[(x,-.458,.10),(x+.035,-.465,-.02),(x,-.445,-.15)],.006,stripe)
+        parent_to(mark,root)
     for x in [1.53,1.65,1.77,1.89]:
         parent_to(curve_obj("Tail fin ray",[(1.25, -.018,0),(x,-.018,(x-1.25)*.42)],.009,stripe),root)
         parent_to(curve_obj("Tail fin ray",[(1.25, .018,0),(x,.018,-(x-1.25)*.40)],.009,stripe),root)
@@ -193,7 +241,7 @@ def build(out):
     cam.name="Cinematic tracking camera";look(cam,(0,0,-.1));cam.data.lens=48
     bpy.context.scene.camera=cam
     # focus plane for subtle depth of field
-    cam.data.dof.use_dof=True;cam.data.dof.focus_object=body;cam.data.dof.aperture_fstop=8
+    cam.data.dof.use_dof=True;cam.data.dof.focus_object=body;cam.data.dof.aperture_fstop=11
     # Soft key and rim lighting
     bpy.ops.object.light_add(type="AREA",location=(-4,-7,8))
     keylight=bpy.context.object;keylight.data.energy=1800;keylight.data.shape="DISK";keylight.data.size=8;look(keylight,(0,0,0))
@@ -208,14 +256,21 @@ def build(out):
     world.node_tree.nodes["Background"].inputs[1].default_value=.45
     scene=bpy.context.scene
     scene.frame_start=1;scene.frame_end=240;scene.render.fps=24
-    scene.render.resolution_x=1280;scene.render.resolution_y=720;scene.render.resolution_percentage=100
+    scene.render.resolution_x=960;scene.render.resolution_y=540;scene.render.resolution_percentage=100
     scene.render.engine="BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys() else "BLENDER_EEVEE"
-    if hasattr(scene,"eevee") and hasattr(scene.eevee,"taa_render_samples"):scene.eevee.taa_render_samples=32
+    if hasattr(scene,"eevee") and hasattr(scene.eevee,"taa_render_samples"):scene.eevee.taa_render_samples=64
+    # Filmic depth, contact shadows and ambient occlusion for richer 3D separation.
+    if hasattr(scene,"eevee") and hasattr(scene.eevee,"use_gtao"):scene.eevee.use_gtao=True
+    if hasattr(scene,"eevee") and hasattr(scene.eevee,"gtao_distance"):scene.eevee.gtao_distance=3.0
+    if hasattr(scene,"eevee") and hasattr(scene.eevee,"gtao_factor"):scene.eevee.gtao_factor=1.35
     scene.render.image_settings.file_format="PNG";scene.render.image_settings.color_mode="RGB"
     scene.render.filepath=os.path.abspath(os.path.join(out,"frame_"))
     scene.render.film_transparent=False
     scene.view_settings.view_transform="AgX"
     scene.view_settings.look="AgX - Medium High Contrast"
+    scene.render.image_settings.compression=18
+    # Subtle vignette-like contrast from a world gradient and a soft underwater haze.
+    world.node_tree.nodes["Background"].inputs[1].default_value=.32
     scene.render.image_settings.color_mode="RGB"
     scene.render.filepath=os.path.abspath(os.path.join(out,"frame_"))
     scene.camera.data.lens=48
