@@ -12,6 +12,7 @@ on:
     paths:
       - "blender/**"
       - "tools/**"
+      - "requirements.txt"
       - ".github/workflows/blender-demo.yml"
 
 permissions:
