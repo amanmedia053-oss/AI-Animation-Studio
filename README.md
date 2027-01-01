@@ -1,44 +1,36 @@
 # AI Animation Studio
 
-A code-first 3D animation studio. Scenes, characters, props, lighting, camera motion and animation are created procedurally with Blender Python (`bpy`) — not generated from still images.
+A code-first 3D animation pipeline. Python orchestrates the job, Blender Python (`bpy`) builds and animates the 3D scene, and FFmpeg validates and exports the final MP4. The core rendering path does not use text-to-image or image-to-video generation.
 
-## Render directly on GitHub Actions
+## Cloud rendering on GitHub Actions
 
-GitHub Actions installs Blender and FFmpeg, renders the scene on the hosted runner, converts the PNG frames into MP4 and GIF previews, and uploads all outputs as an artifact.
+The **Render cinematic Blender animation** workflow runs on a GitHub-hosted Linux runner:
 
-1. Open the **Actions** tab.
-2. Select **Render procedural Blender animation**.
-3. Press **Run workflow**, or push a change under `blender/`.
-4. Open the completed run and download the `animation-preview` artifact.
+1. Installs the pinned Blender 5.3.0 release and FFmpeg.
+2. Sets up Python 3.12 for the orchestration layer.
+3. Python records the story brief, launches Blender, checks every rendered frame, and invokes FFmpeg.
+4. The workflow validates the MP4 duration and uploads the MP4 artifact.
 
-The artifact contains:
-- `preview.mp4` — rendered animation
-- `preview.gif` — animated preview
-- `frame_*.png` — individual rendered frames
-- `first_scene.blend` — editable Blender project
+To start a render, open **Actions → Render cinematic Blender animation → Run workflow**. A push to `blender/**` or this workflow file also starts a render. Runs are queued rather than cancelling one another.
 
-## Current demo
+## Project layout
 
-The current procedural test scene contains an animated fish, river, meadow and hills. It is a technical proof of concept, not yet a complete story-to-film system.
+- `tools/run_pipeline.py` — Python orchestration, render validation, and MP4 export.
+- `blender/create_demo.py` — procedural 3D scene, materials, lighting, camera, and animation using Blender's Python API.
+- `.github/workflows/blender-demo.yml` — cloud installation and execution workflow.
 
-The GitHub-hosted runner is CPU-based for this workflow. To keep rendering reliable in a headless environment, the demo uses Blender Workbench rendering at 640×360. This is a preview renderer; it is not a Pixar-quality production renderer.
+## Current capability and next development stages
 
-## Run locally
+The current scene is a procedural underwater fish animation used to validate the pipeline. Python currently records the supplied story brief as a shot-plan manifest and coordinates the Blender/FFmpeg steps; the Blender demo itself is still a fixed test scene, not yet an automatic story-to-film generator.
 
-Install Blender and FFmpeg, then run:
+The next stages are a real screenplay/shot planner, reusable photorealistic character rigs and environments, character acting and facial animation, dialogue/audio and lip-sync, and multi-shot editing. These will be added incrementally and tested in GitHub Actions. No external image-generation service is required for the 3D scene construction.
+
+## Local run
+
+Install Blender 5.3.0, FFmpeg, and Python 3.12, then run:
 
 ```bash
-blender --background --threads 2 --python blender/create_demo.py -- --output-dir output
-ffmpeg -y -framerate 24 -i output/frame_%04d.png -c:v libx264 -pix_fmt yuv420p output/preview.mp4
+python tools/run_pipeline.py --blender-bin blender --output-dir output --story "A fish explores a realistic underwater world."
 ```
 
-## Planned pipeline
-
-1. Story text → screenplay and shot list
-2. Storyboard data → camera and scene plan
-3. Procedural assets → reusable character rigs, sets and props
-4. Blender animation → character motion, facial animation and lighting
-5. Dialogue/audio → voice tracks and timing
-6. FFmpeg → final edit and MP4 export
-
-No image-to-video or text-to-image generation is part of the core rendering path. Blender constructs the 3D world from code. Story parsing, reusable rigs, lip-sync, voice generation and multi-shot editing are future development stages.
+The final deliverable is `output/animation.mp4`. Intermediate PNG frames and `story_plan.json` are retained in the workflow workspace for validation and debugging, but only the MP4 is uploaded as the final artifact.
