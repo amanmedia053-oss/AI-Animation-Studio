@@ -34,3 +34,7 @@ python tools/run_pipeline.py --blender-bin blender --output-dir output --story "
 ```
 
 The final deliverable is `output/animation.mp4`. Intermediate PNG frames and `story_plan.json` are retained in the workflow workspace for validation and debugging, but only the MP4 is uploaded as the final artifact.
+
+
+## Story planner foundation (2027-01-01)
+A deterministic, renderer-neutral planner now turns a story brief into scene beats with camera placeholders, environment hints, narration text, and explicit readiness flags. Unit tests cover empty input, Pashto/English sentence splitting, environment hints, and non-render-ready status. This is the first milestone only: characters, generated assets, rigging, acting, lip-sync, and final timeline assembly remain unimplemented.
