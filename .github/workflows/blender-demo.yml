@@ -2,9 +2,16 @@ name: Render cinematic Blender animation
 
 on:
   workflow_dispatch:
+    inputs:
+      story:
+        description: "Story brief for this render"
+        required: false
+        type: string
+        default: "A realistic silver-blue fish swims naturally through a cinematic underwater world."
   push:
     paths:
       - "blender/**"
+      - "tools/**"
       - ".github/workflows/blender-demo.yml"
 
 permissions:
@@ -18,9 +25,17 @@ jobs:
   render:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      ANIMATION_STORY: ${{ inputs.story || 'A realistic silver-blue fish swims naturally through a cinematic underwater world.' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Set up Python 3.12 orchestration runtime
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
 
       - name: Install pinned Blender 5.3.0 and FFmpeg
         run: |
@@ -32,9 +47,10 @@ jobs:
           curl -fL --retry 3 --retry-delay 2 "https://download.blender.org/release/Blender5.3/${BLENDER_ARCHIVE}" -o "/tmp/${BLENDER_ARCHIVE}"
           tar -xJf "/tmp/${BLENDER_ARCHIVE}" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/blender-${BLENDER_VERSION}-linux-x64" >> "$GITHUB_PATH"
-          blender --version | tee /tmp/blender-version.txt
+          "$RUNNER_TEMP/blender-${BLENDER_VERSION}-linux-x64/blender" --version | tee /tmp/blender-version.txt
           grep -q "Blender ${BLENDER_VERSION}" /tmp/blender-version.txt
           ffmpeg -version | head -n 2
+          python --version
 
       - name: Verify Blender startup
         env:
@@ -43,23 +59,17 @@ jobs:
           EGL_PLATFORM: surfaceless
         run: xvfb-run -a blender --background --factory-startup --python-expr "import bpy; print('BLENDER_OK', bpy.app.version_string)"
 
-      - name: Render cinematic 10-second animation
+      - name: Run Python-controlled 3D render and MP4 export
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
           MESA_LOADER_DRIVER_OVERRIDE: llvmpipe
           EGL_PLATFORM: surfaceless
         run: |
           set -euxo pipefail
-          mkdir -p output
-          xvfb-run -a blender --background --factory-startup --threads 2 --python blender/create_demo.py -- --output-dir output
-          test -s output/frame_0001.png
-          test -s output/frame_0240.png
-          ffmpeg -hide_banner -y -framerate 24 -start_number 1 -i output/frame_%04d.png -frames:v 240 -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -movflags +faststart output/animation.mp4
-          test -s output/animation.mp4
-          duration="$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 output/animation.mp4)"
-          python -c 'import sys; d=float(sys.argv[1]); assert 9.8 <= d <= 10.2, f"Expected about 10 seconds, got {d:.3f}s"; print(f"MP4 duration verified: {d:.2f}s")' "$duration"
+          python -m py_compile tools/run_pipeline.py blender/create_demo.py
+          xvfb-run -a python tools/run_pipeline.py --blender-bin blender --output-dir output --story "$ANIMATION_STORY"
 
-      - name: Upload MP4 video only
+      - name: Upload final MP4 only
         uses: actions/upload-artifact@v4
         with:
           name: animation-mp4
