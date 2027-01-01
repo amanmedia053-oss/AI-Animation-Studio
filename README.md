@@ -48,3 +48,9 @@ Run without rendering:
 python tools/character_blueprint.py --name "Traveler" --preset realistic_adult --output output/character_blueprint.json
 python -m unittest discover -s tests -v
 ```
+
+
+## Procedural Blender character blockout (2027-01-01)
+Added `blender/build_character.py`. When deliberately run in Blender, it creates a saved .blend asset containing a smooth-shaded humanoid proxy mannequin and a named 24-bone armature. Body sections are rigidly parented to corresponding bones so basic posing can be inspected. The validation workflow now runs this asset-generation smoke test into the runner's temporary directory and checks that the .blend file exists. This is **asset generation, not rendering**; the model is a proportioned blockout, not a photorealistic finished human. It still needs anatomical topology, proper skin weights, hands/fingers, detailed face, hair, clothing, facial rig, deformation QA and animation controls.
+
+The Blender smoke test is intentionally executed only by manually starting the validation workflow. It does not create an MP4 or publish a video artifact.
