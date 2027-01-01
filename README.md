@@ -38,3 +38,13 @@ The final deliverable is `output/animation.mp4`. Intermediate PNG frames and `st
 
 ## Story planner foundation (2027-01-01)
 A deterministic, renderer-neutral planner now turns a story brief into scene beats with camera placeholders, environment hints, narration text, and explicit readiness flags. Unit tests cover empty input, Pashto/English sentence splitting, environment hints, and non-render-ready status. This is the first milestone only: characters, generated assets, rigging, acting, lip-sync, and final timeline assembly remain unimplemented.
+
+
+## Character and rig blueprint foundation (2027-01-01)
+Added `tools/character_blueprint.py` and unit tests. It defines reusable realistic-human proportion presets, a parent-validated humanoid skeleton hierarchy, facial control requirements, deformation test requirements, and natural-motion requirements. It is a renderer-neutral specification only: it does **not** create a mesh, skin weights, a Blender armature, or animation yet. The blueprint deliberately marks those deliverables as incomplete so downstream stages cannot mistake a specification for a finished character.
+
+Run without rendering:
+```bash
+python tools/character_blueprint.py --name "Traveler" --preset realistic_adult --output output/character_blueprint.json
+python -m unittest discover -s tests -v
+```
